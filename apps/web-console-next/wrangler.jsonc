@@ -8,6 +8,8 @@
     "directory": ".open-next/assets",
     "binding": "ASSETS"
   },
+  // The deployed version's id, which keys the page cache (worker/page-cache.mjs).
+  "version_metadata": { "binding": "CF_VERSION_METADATA" },
   // The product's identity, read per request by src/lib/app-config.ts
   // (saas-console-artifact CA1): a console built from any tree serves the
   // product this file belongs to. The rebrand rewrites these with the rest.
