@@ -87,7 +87,9 @@ WAS = {
 # `root-agents` places the product's AGENTS.md (orun-cloud saas-build-panel
 # BV4): a finished build hands the operator a prompt that ends "clone <repo>
 # and start building on it", and that is the file the agent reads first.
-ADDED = {"01-product": ["discovery-roots", "root-agents", "tooling-deploy"]}
+ADDED = {"01-product": ["discovery-roots", "platform-limits-tests", "root-agents", "tooling-deploy"]}
+# `platform-limits-tests` (orun-cloud saas-baselines-free-plan FP2) is new: the
+# cron and account-budget guards, taken from lumen.
 # REMOVED, deliberately, and argued here rather than by editing WAS. `vscode`
 # shipped `.vscode/tasks.json`, this repository's own agent loop — it runs
 # agents with their sandbox bypassed against `agents/orchestrator.md` and
