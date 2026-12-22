@@ -26,6 +26,15 @@ Cloudflare Pages-compatible bundle into `.open-next/`:
 - `.open-next/worker.js` — Pages Function entrypoint, referenced from
   `wrangler.jsonc#main`.
 
+The build's last step, `scripts/install-page-cache.mjs`, puts the page cache
+(`worker/page-cache.mjs`) in front of OpenNext's worker, which it moves to
+`.open-next/app-worker.js`. Every visitor gets the same rendered page, so it is
+rendered once per deploy, path and data centre, for an hour. That keeps the
+console inside Workers Free's 10 ms of CPU; without it a burst answers error
+1102. **It is safe only while no server code reads the visitor** (a cookie, a
+session): `tests/web-console-next/src/page-cache.test.ts` fails when one does.
+A response says where it came from in `x-console-cache`.
+
 `open-next.config.ts` keeps the in-memory `dummy` overrides for the
 incremental cache / tag cache / queue — this app has no R2/KV/D1 bindings
 and runs fully session-authenticated, so no persistent caching layer is
