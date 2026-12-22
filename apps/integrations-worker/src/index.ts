@@ -1,34 +1,27 @@
 import type { Env } from "./env.js";
 import { route } from "./router.js";
-import { drainInboundDeliveries } from "./drain.js";
-import { createSqlExecutor } from "@saas/db/d1";
+import { runInboxDrain } from "./drain-pass.js";
+import { TICKER_ENSURE_PATH, ensureTicker } from "./ticker.js";
+
+// The inbox drain runs every minute on this Durable Object's alarm, not a cron
+// trigger (./ticker.ts). Exported here so the runtime can instantiate it.
+export { TickerDO } from "./ticker.js";
 
 export default {
   async fetch(request: Request, env: Env): Promise<Response> {
+    if (new URL(request.url).pathname === TICKER_ENSURE_PATH && request.method === "POST") {
+      return ensureTicker(env.TICKER);
+    }
     return route(request, env);
   },
 
   // Inbox drain (IG2): attribute received inbound deliveries to connections,
   // process provider lifecycle events, normalize and emit `scm.*` into the
-  // event log. NOTE: the cron trigger is not attached yet — the Cloudflare
-  // account is at its 5-cron limit (see the epic IMPLEMENTATION-STATUS) —
-  // so this handler is ready but idle until a slot frees.
+  // event log. Driven by the TickerDO alarm (a cron still works where one is
+  // configured); how much of the inbox one pass claims is the free-tier
+  // profile's call (specs/profiles/free-tier.md).
   async scheduled(_controller: ScheduledController, env: Env, _ctx: ExecutionContext): Promise<void> {
-    if (!env.PLATFORM_DB) {
-      return;
-    }
-    const executor = createSqlExecutor(env.PLATFORM_DB);
-    try {
-      const summary = await drainInboundDeliveries(executor, env);
-      if (summary.processed > 0) {
-        console.warn(
-          `[scheduled] drain: ${summary.emitted} emitted, ${summary.skipped} skipped, ${summary.retried} retried, ${summary.failed} failed`,
-        );
-      }
-    } finally {
-      if ("dispose" in executor && typeof (executor as { dispose?: unknown }).dispose === "function") {
-        await (executor as unknown as { dispose: () => Promise<void> }).dispose();
-      }
-    }
+    await runInboxDrain(env);
   },
 } satisfies ExportedHandler<Env>;
+

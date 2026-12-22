@@ -20,6 +20,7 @@ import {
   handleIntegrationsIngressRoute,
 } from "./integrations-facade";
 import { isSoloMode, isSoloSuppressed } from "./solo-mode";
+import { maybeEnsureTickers } from "./tickers";
 
 // Durable Object class backing the PERF5 Stage B rate-limit counters. Must be
 // exported from the Worker entry so the runtime can instantiate it for the
@@ -27,7 +28,11 @@ import { isSoloMode, isSoloSuppressed } from "./solo-mode";
 export { RateLimiterDO } from "./rate-limit-do";
 
 export default {
-  async fetch(request: Request, env: Env): Promise<Response> {
+  async fetch(request: Request, env: Env, ctx?: ExecutionContext): Promise<Response> {
+    // Start the job Workers' alarm clocks after a deploy, and restart one that
+    // was lost. Rate-limited per isolate; runs after the response (./tickers.ts).
+    maybeEnsureTickers(env, ctx);
+
     const preflight = handlePreflight(request, env);
     if (preflight) return preflight;
 
